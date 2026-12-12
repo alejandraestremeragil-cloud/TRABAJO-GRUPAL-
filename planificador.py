@@ -71,6 +71,85 @@ def orden_por_grado(grafo):
     return sorted(grafo, key=lambda v: len(grafo[v]), reverse=True)
 
 
+def franjas_posibles(pid, partidos, grafo, datos, franja_de, usadas, capacidad):
+    """Franjas donde se puede poner el partido ahora mismo."""
+    a, b = partidos[pid]["equipos"]
+    posibles = []
+    for f in range(len(datos["franjas"])):
+        if usadas[f] >= capacidad[f]:          # no quedan pistas libres
+            continue
+        if not (equipo_libre(datos, a, f) and equipo_libre(datos, b, f)):
+            continue
+        if any(franja_de.get(v) == f for v in grafo[pid]):   # conflicto
+            continue
+        posibles.append(f)
+    return posibles
+
+
+def backtracking(partidos, grafo, datos, mrv=True, limite_nodos=2_000_000):
+    """Busca un calendario COMPLETO probando y deshaciendo.
+
+    mrv=True: elige siempre el partido con MENOS franjas posibles
+              (el más difícil primero). mrv=False: orden fijo por id.
+    Devuelve (franja_de, nodos). franja_de es None si no hay solución
+    o si se supera limite_nodos.
+    """
+    nf = len(datos["franjas"])
+    capacidad = [sum(pista_libre(datos, p, f) for p in datos["pistas"])
+                 for f in range(nf)]
+    usadas = [0] * nf
+    franja_de = {}
+    nodos = [0]
+    todos = [p["id"] for p in partidos]
+
+    def resolver():
+        nodos[0] += 1
+        if nodos[0] > limite_nodos:
+            raise TimeoutError
+        pendientes = [x for x in todos if x not in franja_de]
+        if not pendientes:
+            return True
+
+        if mrv:
+            opciones = {x: franjas_posibles(x, partidos, grafo, datos,
+                                            franja_de, usadas, capacidad)
+                        for x in pendientes}
+            pid = min(pendientes, key=lambda x: len(opciones[x]))
+            candidatas = opciones[pid]
+        else:
+            pid = pendientes[0]
+            candidatas = franjas_posibles(pid, partidos, grafo, datos,
+                                          franja_de, usadas, capacidad)
+
+        for f in candidatas:
+            franja_de[pid] = f          # probar
+            usadas[f] += 1
+            if resolver():
+                return True
+            del franja_de[pid]          # retroceder (backtrack)
+            usadas[f] -= 1
+        return False
+
+    try:
+        ok = resolver()
+    except TimeoutError:
+        return None, nodos[0]
+    return (franja_de if ok else None), nodos[0]
+
+
+def asignar_pistas(franja_de, datos):
+    """Convierte {partido: franja} en {partido: (franja, pista)}."""
+    asignacion = {}
+    usadas = set()
+    for pid, f in franja_de.items():
+        for pista in datos["pistas"]:
+            if pista_libre(datos, pista, f) and (f, pista) not in usadas:
+                asignacion[pid] = (f, pista)
+                usadas.add((f, pista))
+                break
+    return asignacion
+
+
 if __name__ == "__main__":
     from partidos import generar_partidos
     from grafo import construir_grafo
@@ -84,3 +163,12 @@ if __name__ == "__main__":
     print("Sin colocar:", sin_colocar)
     for pid in sin_colocar:
         print("  No cabe:", partidos[pid]["equipos"])
+
+    franja_de, nodos = backtracking(partidos, grafo, datos)
+    print("\nBacktracking con MRV:", "solución" if franja_de else "sin solución",
+          "-", nodos, "nodos")
+    if franja_de:
+        print("Partidos colocados:", len(asignar_pistas(franja_de, datos)))
+
+    _, nodos2 = backtracking(partidos, grafo, datos, mrv=False, limite_nodos=200000)
+    print("Backtracking orden fijo: se rinde tras", nodos2, "nodos")
