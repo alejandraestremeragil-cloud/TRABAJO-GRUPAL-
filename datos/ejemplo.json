@@ -4,5 +4,12 @@
   "franjas": ["Sab 10:00", "Sab 12:00", "Sab 16:00", "Sab 18:00",
               "Dom 10:00", "Dom 12:00", "Dom 16:00", "Dom 18:00"],
   "equipo_no_disponible": {"C": [0], "F": [7]},
-  "pista_bloqueada": {"P3": [2]}
+  "pista_bloqueada": {"P3": [2]},
+  "arbitros": {
+    "Ana":   {"no_disponible": [0],    "evita": ["A", "B", "C", "D"]},
+    "Bruno": {"no_disponible": [3, 4], "evita": ["E", "F", "G", "H"]},
+    "Carla": {"no_disponible": [],     "evita": ["A", "C", "E", "G"]},
+    "David": {"no_disponible": [7],    "evita": ["B", "D", "F", "H"]},
+    "Elena": {"no_disponible": [1],    "evita": ["A", "B", "G", "H"]}
+  }
 }
