@@ -1,5 +1,3 @@
-# partidos.py
-
 def generar_partidos(equipos):
     """Todos contra todos por rotación (método del círculo).
 
