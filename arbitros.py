@@ -3,11 +3,15 @@ INF = 10_000          # coste de un árbitro NO disponible (prohibitivo)
 
 
 def hungaro(costes):
-    """Asignación de coste mínimo (algoritmo húngaro, pasos de S18).
+    """Asignación de coste mínimo (algoritmo húngaro).
 
     costes: matriz de filas (partidos) x columnas (árbitros), con
     filas <= columnas. Devuelve (asignacion, total) donde
     asignacion[i] = columna asignada a la fila i.
+
+    Pasos: restar el mínimo de cada fila y columna; buscar un reparto
+    hecho solo de ceros; si no existe, tachar los ceros con el mínimo de
+    líneas y ajustar la matriz con el menor valor sin tachar (k).
     """
     filas, cols = len(costes), len(costes[0])
     n = max(filas, cols)
@@ -138,9 +142,9 @@ def asignar_arbitros_voraz(asignacion, partidos, datos):
 
 
 if __name__ == "__main__":
-    # Ejemplo de S18: 4 riders y 4 pedidos. El óptimo es 11 (el voraz da 20)
+    # Ejemplo de prueba: 4 repartidores y 4 pedidos (minutos). Óptimo = 11
     minutos = [[1, 7, 3, 4],
                [1, 8, 9, 7],
                [9, 4, 1, 8],
                [9, 5, 9, 6]]
-    print("Ejemplo S18:", hungaro(minutos))
+    print("Húngaro:", hungaro(minutos), "(el óptimo es 11)")
