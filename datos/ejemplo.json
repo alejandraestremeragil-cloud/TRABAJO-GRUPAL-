@@ -1,15 +1,16 @@
 {
-  "equipos": ["A", "B", "C", "D", "E", "F", "G", "H"],
+  "equipos": ["España", "Francia", "Brasil", "Argentina",
+              "Alemania", "Italia", "Portugal", "Inglaterra"],
   "pistas": ["P1", "P2", "P3", "P4"],
   "franjas": ["Sab 10:00", "Sab 12:00", "Sab 16:00", "Sab 18:00",
               "Dom 10:00", "Dom 12:00", "Dom 16:00", "Dom 18:00"],
-  "equipo_no_disponible": {"C": [0], "F": [7]},
+  "equipo_no_disponible": {"Brasil": [0], "Italia": [7]},
   "pista_bloqueada": {"P3": [2]},
   "arbitros": {
-    "Ana":   {"no_disponible": [0],    "evita": ["A", "B", "C", "D"]},
-    "Bruno": {"no_disponible": [3, 4], "evita": ["E", "F", "G", "H"]},
-    "Carla": {"no_disponible": [],     "evita": ["A", "C", "E", "G"]},
-    "David": {"no_disponible": [7],    "evita": ["B", "D", "F", "H"]},
-    "Elena": {"no_disponible": [1],    "evita": ["A", "B", "G", "H"]}
+    "Ana":   {"no_disponible": [0],    "evita": ["España", "Francia", "Brasil", "Argentina"]},
+    "Bruno": {"no_disponible": [3, 4], "evita": ["Alemania", "Italia", "Portugal", "Inglaterra"]},
+    "Carla": {"no_disponible": [],     "evita": ["España", "Brasil", "Alemania", "Portugal"]},
+    "David": {"no_disponible": [7],    "evita": ["Francia", "Argentina", "Italia", "Inglaterra"]},
+    "Elena": {"no_disponible": [1],    "evita": ["España", "Francia", "Portugal", "Inglaterra"]}
   }
 }

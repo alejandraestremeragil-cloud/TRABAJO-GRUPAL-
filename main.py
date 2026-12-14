@@ -4,6 +4,7 @@ from partidos import generar_partidos
 from grafo import construir_grafo
 from planificador import cargar_datos, backtracking, asignar_pistas
 from validador import validar
+from arbitros import asignar_arbitros, asignar_arbitros_voraz
 
 
 def mostrar_calendario(asignacion, partidos, datos):
@@ -36,6 +37,16 @@ if __name__ == "__main__":
     errores = validar(asignacion, partidos, datos)
     print(f"\n{len(asignacion)} partidos, {nodos} nodos, validación:",
           "OK" if not errores else errores)
+
+    # Árbitros: húngaro frente a voraz
+    arbitro_de, coste_h = asignar_arbitros(asignacion, partidos, datos)
+    _, coste_v = asignar_arbitros_voraz(asignacion, partidos, datos)
+    print(f"Árbitros asignados: {len(arbitro_de)} de {len(partidos)}")
+    print(f"Coste de preferencias -> húngaro: {coste_h} | voraz: {coste_v}")
+    for pid in (0, 1, 2):
+        franja, pista = asignacion[pid]
+        print(f"  {datos['franjas'][franja]} {pista}: {partidos[pid]['equipos']} "
+              f"-> árbitro {arbitro_de[pid]}")
 
     # Demo: bloqueamos una pista en una franja y recalculamos
     print("\n=== 2. SE BLOQUEA LA PISTA P1 EN 'Dom 10:00' (franja 4) ===")

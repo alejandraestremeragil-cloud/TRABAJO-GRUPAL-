@@ -4,10 +4,12 @@ from partidos import generar_partidos
 from grafo import construir_grafo, construir_matriz
 from planificador import voraz, backtracking
 
+SELECCIONES = ["España", "Francia", "Brasil", "Argentina", "Alemania", "Italia",
+               "Portugal", "Inglaterra", "Países Bajos", "Uruguay", "Croacia", "México"]
 
 def crear_datos(n):
     """Datos de ejemplo para n equipos (n par): n/2 pistas y n franjas."""
-    equipos = [chr(65 + i) for i in range(n)]
+    equipos = SELECCIONES[:n]
     pistas = [f"P{i + 1}" for i in range(n // 2)]
     franjas = [f"F{i}" for i in range(n)]
     return {
