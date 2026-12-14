@@ -1,8 +1,7 @@
 # arbitros.py
 INF = 10_000          # coste de un árbitro NO disponible (prohibitivo)
 
-
-def hungaro(costes):
+def hungaro(costes, pasos=None):
     """Asignación de coste mínimo (algoritmo húngaro).
 
     costes: matriz de filas (partidos) x columnas (árbitros), con
@@ -12,6 +11,8 @@ def hungaro(costes):
     Pasos: restar el mínimo de cada fila y columna; buscar un reparto
     hecho solo de ceros; si no existe, tachar los ceros con el mínimo de
     líneas y ajustar la matriz con el menor valor sin tachar (k).
+    pasos: si se pasa una lista, se anotan las matrices de cada paso como
+           tuplas (titulo, matriz, casillas_marcadas) para poder dibujarlas.
     """
     filas, cols = len(costes), len(costes[0])
     n = max(filas, cols)
@@ -21,6 +22,9 @@ def hungaro(costes):
     for fila in m:
         fila.extend([0] * (n - len(fila)))
     original = [r[:] for r in m]
+    if pasos is not None:
+        pasos.append(("Matriz de costes (la fila ficticia son ceros)",
+                      [r[:] for r in m], ()))
 
     # Pasos 1 y 2: restar el mínimo de cada fila y de cada columna
     for i in range(n):
@@ -30,6 +34,9 @@ def hungaro(costes):
         minimo = min(m[i][j] for i in range(n))
         for i in range(n):
             m[i][j] -= minimo
+        if j == n - 1 and pasos is not None:
+            pasos.append(("Pasos 1 y 2: restamos a cada fila y a cada columna su mínimo",
+                          [r[:] for r in m], ()))
 
     while True:
         # Máximo emparejamiento usando solo casillas con coste 0
@@ -48,6 +55,10 @@ def hungaro(costes):
             buscar(i, set())
 
         if all(p != -1 for p in pareja_col):
+            if pasos is not None:
+                pasos.append(("Reparto final: una casilla con 0 por fila y por columna",
+                              [r[:] for r in m],
+                              tuple((pareja_col[j], j) for j in range(n))))
             break                         # hay un reparto hecho solo de ceros
 
         # Paso 3: tachar los ceros con el mínimo de líneas (teorema de Kőnig)
@@ -81,6 +92,9 @@ def hungaro(costes):
                     m[i][j] -= k
                 elif fila_tachada and col_tachada:
                     m[i][j] += k
+        if pasos is not None:
+            pasos.append((f"Ajuste (k = {k}): aún no hay reparto de ceros, "
+                          "así que se crean más ceros", [r[:] for r in m], ()))
 
     asignacion = {}
     total = 0
