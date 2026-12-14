@@ -17,6 +17,8 @@ def pista_libre(datos, pista, franja):
     return franja not in datos.get("pista_bloqueada", {}).get(pista, [])
 
 
+# ---------------------------------------------------------------- VORAZ
+
 def voraz(partidos, grafo, datos, orden=None):
     """Asigna a cada partido una (franja, pista) con criterio voraz.
 
@@ -44,13 +46,13 @@ def voraz(partidos, grafo, datos, orden=None):
         colocado = False
 
         for franja in range(num_franjas):
-            # Regla 3: equipos disponibles
+            # Equipos disponibles
             if not (equipo_libre(datos, a, franja) and equipo_libre(datos, b, franja)):
                 continue
-            # Regla 1: ningún vecino del grafo en esta franja
+            # Ningún vecino del grafo en esta franja
             if any(asignacion.get(v, (None, None))[0] == franja for v in grafo[pid]):
                 continue
-            # Regla 2: una pista libre y no bloqueada
+            # Una pista libre y no bloqueada
             for pista in datos["pistas"]:
                 if pista_libre(datos, pista, franja) and (franja, pista) not in ocupadas:
                     asignacion[pid] = (franja, pista)
@@ -67,9 +69,11 @@ def voraz(partidos, grafo, datos, orden=None):
 
 
 def orden_por_grado(grafo):
-    """Partidos de más a menos conflictos (idea de Welsh-Powell para coloreo)."""
+    """Partidos de más a menos conflictos (heurística clásica de coloreo)."""
     return sorted(grafo, key=lambda v: len(grafo[v]), reverse=True)
 
+
+# --------------------------------------------------------- BACKTRACKING
 
 def franjas_posibles(pid, partidos, grafo, datos, franja_de, usadas, capacidad):
     """Franjas donde se puede poner el partido ahora mismo."""
@@ -159,8 +163,7 @@ if __name__ == "__main__":
     grafo = construir_grafo(partidos)
 
     asignacion, sin_colocar = voraz(partidos, grafo, datos)
-    print("Colocados:", len(asignacion), "de", len(partidos))
-    print("Sin colocar:", sin_colocar)
+    print("Voraz - colocados:", len(asignacion), "de", len(partidos))
     for pid in sin_colocar:
         print("  No cabe:", partidos[pid]["equipos"])
 
@@ -171,4 +174,4 @@ if __name__ == "__main__":
         print("Partidos colocados:", len(asignar_pistas(franja_de, datos)))
 
     _, nodos2 = backtracking(partidos, grafo, datos, mrv=False, limite_nodos=200000)
-    print("Backtracking orden fijo: se rinde tras", nodos2, "nodos")
+    print("Backtracking sin MRV: se rinde tras", nodos2, "nodos")
