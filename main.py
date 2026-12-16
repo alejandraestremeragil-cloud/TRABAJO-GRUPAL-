@@ -1,36 +1,22 @@
 # main.py
-import sys
+#   python main.py            -> una ventana por fase (ciérrala para ver la siguiente)
+#   python main.py --guardar  -> guarda los gráficos como PNG en graficos/
 import copy
 from partidos import generar_partidos
 from grafo import construir_grafo, num_aristas
-from planificador import (cargar_datos, voraz, backtracking, asignar_pistas)
+from planificador import cargar_datos, voraz, backtracking, asignar_pistas
 from validador import validar, validar_arbitros
-from arbitros import asignar_arbitros, asignar_arbitros_voraz, coste_arbitro
-
-
-def pausa():
-    """Espera a que se pulse Enter (se salta con: python main.py --rapido)."""
-    if "--rapido" not in sys.argv:
-        input("\n>>> Pulsa Enter para continuar...")
+from arbitros import (hungaro, asignar_arbitros, asignar_arbitros_voraz,
+                      coste_arbitro)
+from medidas import medir
+import visual
+from visual import nombre_partido
 
 
 def titulo(texto):
-    print("\n" + "=" * 66)
+    print("\n" + "=" * 70)
     print(texto)
-    print("=" * 66)
-
-
-def mostrar_calendario(asignacion, partidos, datos, arbitro_de=None):
-    """Imprime el calendario agrupado por franja."""
-    por_franja = {}
-    for pid, (franja, pista) in asignacion.items():
-        por_franja.setdefault(franja, []).append((pista, pid))
-    for franja in sorted(por_franja):
-        print(f"  {datos['franjas'][franja]}")
-        for pista, pid in sorted(por_franja[franja]):
-            a, b = partidos[pid]["equipos"]
-            extra = f"   (árbitro: {arbitro_de[pid]})" if arbitro_de else ""
-            print(f"      {pista}: {a} vs {b}{extra}")
+    print("=" * 70)
 
 
 def franja_con_diferencia(asignacion, partidos, datos, arb_h, arb_v):
@@ -67,74 +53,57 @@ if __name__ == "__main__":
 
     # ------------------------------------------------------------------
     titulo("FASE 0 - EL PROBLEMA")
-    print(f"{len(datos['equipos'])} equipos: {', '.join(datos['equipos'])}")
-    print(f"{len(partidos)} partidos (todos contra todos), "
+    print(f"{len(datos['equipos'])} equipos, {len(partidos)} partidos, "
           f"{len(datos['pistas'])} pistas, {len(datos['franjas'])} franjas, "
           f"{len(datos['arbitros'])} árbitros.")
-    print(f"Grafo de conflictos: {len(grafo)} vértices (partidos) y "
-          f"{num_aristas(grafo)} aristas (partidos que comparten equipo).")
-    print("Restricciones: Brasil no puede en la primera franja, Italia en la última,")
-    print("y la pista P3 está bloqueada en 'Sab 16:00'.")
-    pausa()
+    print(f"Grafo de conflictos: {len(grafo)} vértices y {num_aristas(grafo)} aristas.")
+    visual.fig_problema(partidos, grafo, datos)
 
     # ------------------------------------------------------------------
-    titulo("FASE 1 - ALGORITMO VORAZ (rápido, pero sin marcha atrás)")
+    titulo("FASE 1 - ALGORITMO VORAZ")
     asig_voraz, sin_colocar = voraz(partidos, grafo, datos)
-    print(f"Partidos colocados: {len(asig_voraz)} de {len(partidos)}")
-    for pid in sin_colocar:
-        a, b = partidos[pid]["equipos"]
-        print(f"  NO CABE: {a} vs {b}  (las franjas que quedaban chocan con lo ya decidido)")
-    errores = validar(asig_voraz, partidos, datos)
-    print("Validación:", "OK" if not errores else f"{len(errores)} error(es) -> calendario incompleto")
-    print("El voraz no puede deshacer decisiones, así que se queda sin hueco.")
-    pausa()
+    print(f"Colocados: {len(asig_voraz)} de {len(partidos)}. "
+          f"No cabe: {[nombre_partido(partidos[p]) for p in sin_colocar]}")
+    visual.fig_voraz(asig_voraz, sin_colocar, partidos, datos)
 
     # ------------------------------------------------------------------
-    titulo("FASE 2 - BACKTRACKING (prueba, retrocede y corrige)")
-    franja_de, nodos = backtracking(partidos, grafo, datos)
-    _, nodos_sin = backtracking(partidos, grafo, datos, mrv=False, limite_nodos=200000)
+    titulo("FASE 2 - BACKTRACKING")
+    traza_fija = []
+    backtracking(partidos, grafo, datos, mrv=False, limite_nodos=60, traza=traza_fija)
+    traza_mrv = []
+    franja_de, nodos = backtracking(partidos, grafo, datos, traza=traza_mrv)
     asignacion = asignar_pistas(franja_de, datos)
-    print(f"Con heurística (el partido más difícil primero): solución en {nodos} nodos.")
-    print(f"Sin heurística (orden fijo): se rinde tras {nodos_sin} nodos.")
-    print(f"Partidos colocados: {len(asignacion)} de {len(partidos)}")
-    for pid in sin_colocar:
-        franja, pista = asignacion[pid]
-        a, b = partidos[pid]["equipos"]
-        print(f"  El partido que el voraz no pudo colocar ({a} vs {b}) "
-              f"ahora va en {datos['franjas'][franja]}, {pista}.")
-    errores = validar(asignacion, partidos, datos)
-    print("Validación:", "OK, calendario completo y sin conflictos" if not errores else errores)
-    pausa()
+    print(f"Con heurística: {nodos} nodos y ningún retroceso. "
+          f"Validación: {'OK' if not validar(asignacion, partidos, datos) else 'ERROR'}")
+    visual.fig_backtracking(traza_fija, traza_mrv, nodos)
 
     # ------------------------------------------------------------------
-    titulo("FASE 3 - ALGORITMO HÚNGARO (el mejor reparto de árbitros)")
+    titulo("FASE 3 - ALGORITMO HÚNGARO")
     arb_h, coste_h = asignar_arbitros(asignacion, partidos, datos)
     arb_v, coste_v = asignar_arbitros_voraz(asignacion, partidos, datos)
-    print("Coste de preferencias (menos es mejor):")
-    print(f"  Voraz  (cada partido coge el árbitro más barato): {coste_v}")
-    print(f"  Húngaro (reparto óptimo en cada franja):           {coste_h}")
+    print(f"Coste de preferencias: voraz {coste_v}  frente a  húngaro {coste_h}")
     franja, pids, ch, cv = franja_con_diferencia(asignacion, partidos, datos, arb_h, arb_v)
     if franja is not None:
-        print(f"\nEjemplo en {datos['franjas'][franja]} (voraz {cv} frente a húngaro {ch}):")
-        for pid in pids:
-            a, b = partidos[pid]["equipos"]
-            c_v = coste_arbitro(datos, arb_v[pid], partidos[pid], franja)
-            c_h = coste_arbitro(datos, arb_h[pid], partidos[pid], franja)
-            print(f"  {a} vs {b}: voraz -> {arb_v[pid]} (coste {c_v}) | "
-                  f"húngaro -> {arb_h[pid]} (coste {c_h})")
-    errores = validar_arbitros(arb_h, asignacion, partidos, datos)
-    print("\nValidación de árbitros:", "OK (uno por partido, nadie repetido en una franja)"
-          if not errores else errores)
-    pausa()
+        nombres = list(datos["arbitros"])
+        etiquetas = [nombre_partido(partidos[p]) for p in pids]
+        costes = [[coste_arbitro(datos, n, partidos[p], franja) for n in nombres]
+                  for p in pids]
+        marcas_v = {(i, nombres.index(arb_v[p])) for i, p in enumerate(pids)}
+        marcas_h = {(i, nombres.index(arb_h[p])) for i, p in enumerate(pids)}
+        pasos = []
+        hungaro(costes, pasos=pasos)
+        visual.fig_hungaro(costes, etiquetas, nombres, marcas_v, pasos, marcas_h,
+                           cv, ch, datos["franjas"][franja])
 
     # ------------------------------------------------------------------
-    titulo("FASE 4 - RESULTADO FINAL: CALENDARIO COMPLETO")
-    mostrar_calendario(asignacion, partidos, datos, arb_h)
-    print(f"\n{len(asignacion)} partidos | {nodos} nodos de búsqueda | "
-          f"coste de árbitros {coste_h}")
-    print("Reglas del calendario:", "OK" if not validar(asignacion, partidos, datos) else "ERROR")
-    print("Reglas de árbitros:  ", "OK" if not validar_arbitros(arb_h, asignacion, partidos, datos) else "ERROR")
-    pausa()
+    titulo("FASE 4 - RESULTADO FINAL")
+    ok1 = not validar(asignacion, partidos, datos)
+    ok2 = not validar_arbitros(arb_h, asignacion, partidos, datos)
+    print(f"{len(asignacion)} partidos. Reglas del calendario: {'OK' if ok1 else 'ERROR'}. "
+          f"Reglas de árbitros: {'OK' if ok2 else 'ERROR'}.")
+    visual.fig_resultado(asignacion, partidos, datos, arb_h,
+                         "FASE 4 - Calendario completo con árbitros "
+                         f"(28 partidos, coste de árbitros {coste_h})")
 
     # ------------------------------------------------------------------
     titulo("FASE 5 - IMPREVISTO: SE BLOQUEA LA PISTA P1 EN 'Dom 10:00'")
@@ -144,12 +113,18 @@ if __name__ == "__main__":
     if res is None:
         print("No existe calendario con esas restricciones. Habría que añadir franjas.")
     else:
-        mostrar_calendario(res["asignacion"], res["partidos"], datos2, res["arbitro_de"])
-        movidos = sum(1 for pid in asignacion if asignacion[pid] != res["asignacion"][pid])
+        movidos = {pid for pid in asignacion if asignacion[pid] != res["asignacion"][pid]}
         ok1 = not validar(res["asignacion"], res["partidos"], datos2)
         ok2 = not validar_arbitros(res["arbitro_de"], res["asignacion"], res["partidos"], datos2)
-        print(f"\n{len(res['asignacion'])} partidos conservados | {res['nodos']} nodos | "
-              f"coste de árbitros {res['coste']}")
-        print("Reglas del calendario:", "OK" if ok1 else "ERROR")
-        print("Reglas de árbitros:  ", "OK" if ok2 else "ERROR")
-        print(f"Partidos que han cambiado de sitio: {movidos}")
+        print(f"{len(res['asignacion'])} partidos conservados, {len(movidos)} cambian de sitio. "
+              f"Reglas del calendario: {'OK' if ok1 else 'ERROR'}. "
+              f"Reglas de árbitros: {'OK' if ok2 else 'ERROR'}.")
+        visual.fig_antes_despues(
+            asignacion, arb_h, datos, res["asignacion"], res["arbitro_de"], datos2,
+            partidos, movidos,
+            f"FASE 5 - Antes y después del bloqueo ({len(movidos)} partidos cambian de sitio)")
+
+    # ------------------------------------------------------------------
+    titulo("FASE 6 - EFICIENCIA MEDIDA")
+    resultados = [medir(n) for n in (4, 6, 8, 10, 12)]
+    visual.fig_eficiencia(resultados)

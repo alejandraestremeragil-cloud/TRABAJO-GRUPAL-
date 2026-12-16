@@ -90,11 +90,14 @@ def franjas_posibles(pid, partidos, grafo, datos, franja_de, usadas, capacidad):
     return posibles
 
 
-def backtracking(partidos, grafo, datos, mrv=True, limite_nodos=2_000_000):
+def backtracking(partidos, grafo, datos, mrv=True, limite_nodos=2_000_000, traza=None):
     """Busca un calendario COMPLETO probando y deshaciendo.
 
     mrv=True: elige siempre el partido con MENOS franjas posibles
               (el más difícil primero). mrv=False: orden fijo por id.
+    traza: si se pasa una lista, se van anotando los pasos de la búsqueda
+           como tuplas (evento, nivel, id_partido, franja), con evento en
+           "poner", "sin_opciones" o "retroceder". Sirve para dibujarlos.
     Devuelve (franja_de, nodos). franja_de es None si no hay solución
     o si se supera limite_nodos.
     """
@@ -125,11 +128,18 @@ def backtracking(partidos, grafo, datos, mrv=True, limite_nodos=2_000_000):
             candidatas = franjas_posibles(pid, partidos, grafo, datos,
                                           franja_de, usadas, capacidad)
 
+        if traza is not None and not candidatas:
+            traza.append(("sin_opciones", len(franja_de) + 1, pid, None))
+
         for f in candidatas:
             franja_de[pid] = f          # probar
             usadas[f] += 1
+            if traza is not None:
+                traza.append(("poner", len(franja_de), pid, f))
             if resolver():
                 return True
+            if traza is not None:
+                traza.append(("retroceder", len(franja_de), pid, f))
             del franja_de[pid]          # retroceder (backtrack)
             usadas[f] -= 1
         return False
@@ -139,7 +149,6 @@ def backtracking(partidos, grafo, datos, mrv=True, limite_nodos=2_000_000):
     except TimeoutError:
         return None, nodos[0]
     return (franja_de if ok else None), nodos[0]
-
 
 def asignar_pistas(franja_de, datos):
     """Convierte {partido: franja} en {partido: (franja, pista)}."""
