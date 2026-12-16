@@ -2,93 +2,152 @@
 INF = 10_000          # coste de un árbitro NO disponible (prohibitivo)
 
 
-def hungaro(costes):
-    """Asignación de coste mínimo (algoritmo húngaro).
 
-    costes: matriz de filas (partidos) x columnas (árbitros), con
-    filas <= columnas. Devuelve (asignacion, total) donde
-    asignacion[i] = columna asignada a la fila i.
+def hungaro(costes, pasos=None):
+    """Asignación de coste mínimo mediante el algoritmo húngaro.
 
-    Pasos: restar el mínimo de cada fila y columna; buscar un reparto
-    hecho solo de ceros; si no existe, tachar los ceros con el mínimo de
-    líneas y ajustar la matriz con el menor valor sin tachar (k).
+    costes: matriz de filas (partidos) x columnas (árbitros).
+    pasos: lista donde guardamos las matrices para la visualización.
+    Devuelve (asignacion, total).
     """
+
     filas, cols = len(costes), len(costes[0])
     n = max(filas, cols)
 
-    # Hacemos la matriz cuadrada con filas ficticias de coste 0
+    # Creamos una matriz cuadrada.
+    # Si faltan filas, añadimos filas ficticias con coste 0.
     m = [list(costes[i]) if i < filas else [0] * n for i in range(n)]
+
+    # Completamos las filas para que todas tengan n columnas.
     for fila in m:
         fila.extend([0] * (n - len(fila)))
+
+    # Guardamos la matriz original para calcular el coste final.
     original = [r[:] for r in m]
 
-    # Pasos 1 y 2: restar el mínimo de cada fila y de cada columna
+    # Función auxiliar para guardar una copia de cada paso.
+    # Así los cambios posteriores no modifican las matrices guardadas.
+    def guardar_paso(texto, matriz, marcas=None):
+        if pasos is not None:
+            if marcas is None:
+                marcas = set()
+            pasos.append((texto, [fila[:] for fila in matriz], marcas.copy()))
+
+    # PASO 1: restar el mínimo de cada fila.
     for i in range(n):
         minimo = min(m[i])
         m[i] = [x - minimo for x in m[i]]
+
+    guardar_paso("Paso 1: restar el mínimo de cada fila", m)
+
+    # PASO 2: restar el mínimo de cada columna.
     for j in range(n):
         minimo = min(m[i][j] for i in range(n))
         for i in range(n):
             m[i][j] -= minimo
 
-    while True:
-        # Máximo emparejamiento usando solo casillas con coste 0
-        pareja_col = [-1] * n            # pareja_col[j] = fila asignada a j
+    guardar_paso("Paso 2: restar el mínimo de cada columna", m)
 
+    # Repetimos hasta conseguir una asignación completa usando ceros.
+    while True:
+
+        # pareja_col[j] indica qué fila está asignada a la columna j.
+        pareja_col = [-1] * n
+
+        # Busca una asignación para una fila utilizando únicamente ceros.
         def buscar(i, vistas):
             for j in range(n):
                 if m[i][j] == 0 and j not in vistas:
                     vistas.add(j)
+
                     if pareja_col[j] == -1 or buscar(pareja_col[j], vistas):
                         pareja_col[j] = i
                         return True
+
             return False
 
+        # Intentamos asignar todas las filas.
         for i in range(n):
             buscar(i, set())
 
-        if all(p != -1 for p in pareja_col):
-            break                         # hay un reparto hecho solo de ceros
+        # Guardamos los ceros que forman la asignación encontrada.
+        marcas = set()
+        for j in range(n):
+            if pareja_col[j] != -1:
+                marcas.add((pareja_col[j], j))
 
-        # Paso 3: tachar los ceros con el mínimo de líneas (teorema de Kőnig)
+        guardar_paso("Buscar una asignación utilizando ceros", m, marcas)
+
+        # Si todas las columnas tienen una fila asignada, terminamos.
+        if all(p != -1 for p in pareja_col):
+            break
+
+        # PASO 3: buscamos las filas y columnas que se deben marcar.
         pareja_fila = [-1] * n
+
         for j in range(n):
             if pareja_col[j] != -1:
                 pareja_fila[pareja_col[j]] = j
+
+        # Empezamos por las filas que no tienen asignación.
         filas_marc = {i for i in range(n) if pareja_fila[i] == -1}
         cols_marc = set()
         pendientes = list(filas_marc)
+
+        # Buscamos los ceros conectados con esas filas.
         while pendientes:
             i = pendientes.pop()
+
             for j in range(n):
                 if m[i][j] == 0 and j not in cols_marc:
                     cols_marc.add(j)
                     i2 = pareja_col[j]
+
                     if i2 != -1 and i2 not in filas_marc:
                         filas_marc.add(i2)
                         pendientes.append(i2)
-        # Líneas: filas NO marcadas y columnas marcadas
 
-        # Paso 4: k = menor valor sin tachar; restar a lo no tachado,
-        # sumar en los cruces (fila tachada y columna tachada)
-        k = min(m[i][j] for i in range(n) if i in filas_marc
-                for j in range(n) if j not in cols_marc)
+        guardar_paso("Paso 3: localizar filas y columnas marcadas", m, marcas)
+
+        # PASO 4: buscamos el menor valor que no está tachado.
+        k = min(
+            m[i][j]
+            for i in range(n) if i in filas_marc
+            for j in range(n) if j not in cols_marc
+        )
+
+        # Ajustamos la matriz:
+        # - Restamos k a las casillas no tachadas.
+        # - Sumamos k en los cruces de filas y columnas tachadas.
         for i in range(n):
             for j in range(n):
                 fila_tachada = i not in filas_marc
                 col_tachada = j in cols_marc
+
                 if not fila_tachada and not col_tachada:
                     m[i][j] -= k
+
                 elif fila_tachada and col_tachada:
                     m[i][j] += k
 
+        guardar_paso("Paso 4: ajustar la matriz con el menor valor", m)
+
+    # Construimos la asignación final y calculamos su coste original.
     asignacion = {}
     total = 0
+
     for j in range(n):
         i = pareja_col[j]
+
+        # No incluimos las filas ficticias en el resultado.
         if i < filas:
             asignacion[i] = j
             total += original[i][j]
+
+    # Guardamos el resultado final para poder visualizarlo.
+    marcas_finales = set(asignacion.items())
+    guardar_paso("Asignación final utilizando ceros", m, marcas_finales)
+
     return asignacion, total
 
 
