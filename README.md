@@ -7,11 +7,11 @@ partido. Si una pista deja de estar disponible, recalcula el calendario.
 
 # Algoritmos utilizados
 
-| 1 | Todos contra todos por rotación + grafo de conflictos | Crear los partidos y saber cuáles no pueden coincidir |
-| 2 | Voraz | Primer calendario rápido (puede dejar partidos fuera) |
-| 3 | Backtracking con heurística | Calendario completo, retrocediendo si hace falta |
-| 4 | Algoritmo húngaro | Reparto óptimo de árbitros |
-| 5 | Validador | Comprueba todas las reglas del calendario y de los árbitros |
+- 1 - Todos contra todos por rotación + grafo de conflictos. Crear los partidos y saber cuáles no pueden coincidir.
+- 2 - Voraz: Primer calendario rápido (puede dejar partidos fuera).
+- 3 - Backtracking con heurística. Calendario completo, retrocediendo si hace falta.
+- 4 - Algoritmo húngaro. Reparto óptimo de árbitros.
+- 5 - Validador. Comprueba todas las reglas del calendario y de los árbitros.
 
 # Archivos
 
