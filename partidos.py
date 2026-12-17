@@ -6,7 +6,7 @@ def generar_partidos(equipos):
     """
     lista = list(equipos)
 
-    # Con número impar de equipos, añadimos un "descanso" (None)
+    # Con número impar de equipos, añadimos un "descanso"
     if len(lista) % 2 == 1:
         lista.append(None)
 

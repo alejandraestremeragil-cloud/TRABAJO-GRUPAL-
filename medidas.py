@@ -1,4 +1,3 @@
-# medidas.py
 import time
 from partidos import generar_partidos
 from grafo import construir_grafo, construir_matriz

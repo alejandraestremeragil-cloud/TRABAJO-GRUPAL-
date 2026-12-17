@@ -1,6 +1,4 @@
-# validador.py
 from planificador import equipo_libre, pista_libre
-
 
 def validar(asignacion, partidos, datos):
     """Comprueba las reglas del calendario.
@@ -10,13 +8,12 @@ def validar(asignacion, partidos, datos):
     """
     errores = []
 
-    # Todos los partidos están programados
     for p in partidos:
         if p["id"] not in asignacion:
             errores.append(f"Partido {p['id']} {p['equipos']} sin programar")
 
-    equipos_en_franja = {}     # (franja, equipo) -> id de partido
-    pistas_en_franja = {}      # (franja, pista)  -> id de partido
+    equipos_en_franja = {}    
+    pistas_en_franja = {}    
 
     for p in partidos:
         pid = p["id"]

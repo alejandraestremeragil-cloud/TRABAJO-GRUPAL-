@@ -1,6 +1,3 @@
-# main.py
-#   python main.py            -> una ventana por fase (ciérrala para ver la siguiente)
-#   python main.py --guardar  -> guarda los gráficos como PNG en graficos/
 import copy
 from partidos import generar_partidos
 from grafo import construir_grafo, num_aristas

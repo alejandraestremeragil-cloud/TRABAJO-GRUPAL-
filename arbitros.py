@@ -1,7 +1,4 @@
-# arbitros.py
-INF = 10_000          # coste de un árbitro NO disponible (prohibitivo)
-
-
+INF = 10_000          # coste de un árbitro NO disponible
 
 def hungaro(costes, pasos=None):
     """Asignación de coste mínimo mediante el algoritmo húngaro.
@@ -22,11 +19,8 @@ def hungaro(costes, pasos=None):
     for fila in m:
         fila.extend([0] * (n - len(fila)))
 
-    # Guardamos la matriz original para calcular el coste final.
     original = [r[:] for r in m]
 
-    # Función auxiliar para guardar una copia de cada paso.
-    # Así los cambios posteriores no modifican las matrices guardadas.
     def guardar_paso(texto, matriz, marcas=None):
         if pasos is not None:
             if marcas is None:
@@ -50,11 +44,8 @@ def hungaro(costes, pasos=None):
 
     # Repetimos hasta conseguir una asignación completa usando ceros.
     while True:
-
-        # pareja_col[j] indica qué fila está asignada a la columna j.
         pareja_col = [-1] * n
 
-        # Busca una asignación para una fila utilizando únicamente ceros.
         def buscar(i, vistas):
             for j in range(n):
                 if m[i][j] == 0 and j not in vistas:
@@ -66,11 +57,9 @@ def hungaro(costes, pasos=None):
 
             return False
 
-        # Intentamos asignar todas las filas.
         for i in range(n):
             buscar(i, set())
 
-        # Guardamos los ceros que forman la asignación encontrada.
         marcas = set()
         for j in range(n):
             if pareja_col[j] != -1:
@@ -78,23 +67,19 @@ def hungaro(costes, pasos=None):
 
         guardar_paso("Buscar una asignación utilizando ceros", m, marcas)
 
-        # Si todas las columnas tienen una fila asignada, terminamos.
         if all(p != -1 for p in pareja_col):
             break
 
-        # PASO 3: buscamos las filas y columnas que se deben marcar.
         pareja_fila = [-1] * n
 
         for j in range(n):
             if pareja_col[j] != -1:
                 pareja_fila[pareja_col[j]] = j
 
-        # Empezamos por las filas que no tienen asignación.
         filas_marc = {i for i in range(n) if pareja_fila[i] == -1}
         cols_marc = set()
         pendientes = list(filas_marc)
 
-        # Buscamos los ceros conectados con esas filas.
         while pendientes:
             i = pendientes.pop()
 
@@ -109,7 +94,6 @@ def hungaro(costes, pasos=None):
 
         guardar_paso("Paso 3: localizar filas y columnas marcadas", m, marcas)
 
-        # PASO 4: buscamos el menor valor que no está tachado.
         k = min(
             m[i][j]
             for i in range(n) if i in filas_marc
@@ -117,8 +101,6 @@ def hungaro(costes, pasos=None):
         )
 
         # Ajustamos la matriz:
-        # - Restamos k a las casillas no tachadas.
-        # - Sumamos k en los cruces de filas y columnas tachadas.
         for i in range(n):
             for j in range(n):
                 fila_tachada = i not in filas_marc
@@ -132,19 +114,16 @@ def hungaro(costes, pasos=None):
 
         guardar_paso("Paso 4: ajustar la matriz con el menor valor", m)
 
-    # Construimos la asignación final y calculamos su coste original.
     asignacion = {}
     total = 0
 
     for j in range(n):
         i = pareja_col[j]
 
-        # No incluimos las filas ficticias en el resultado.
         if i < filas:
             asignacion[i] = j
             total += original[i][j]
 
-    # Guardamos el resultado final para poder visualizarlo.
     marcas_finales = set(asignacion.items())
     guardar_paso("Asignación final utilizando ceros", m, marcas_finales)
 
@@ -156,7 +135,6 @@ def coste_arbitro(datos, arbitro, partido, franja):
     info = datos["arbitros"][arbitro]
     if franja in info.get("no_disponible", []):
         return INF
-    # Preferencias: +5 por cada equipo del partido que prefiere evitar
     return 5 * len(set(info.get("evita", [])) & set(partido["equipos"]))
 
 

@@ -1,19 +1,14 @@
-# grafo.py
-
 def construir_grafo(partidos):
     """Grafo de conflictos con LISTA de adyacencia.
 
     Devuelve {id_partido: {ids de partidos con los que choca}}.
     """
     grafo = {p["id"]: set() for p in partidos}
-
-    # 1) Agrupamos los partidos por equipo: equipo -> [ids de sus partidos]
     por_equipo = {}
     for p in partidos:
         for equipo in p["equipos"]:
             por_equipo.setdefault(equipo, []).append(p["id"])
 
-    # 2) Los partidos de un mismo equipo chocan entre sí: los conectamos todos
     for ids in por_equipo.values():
         for i in range(len(ids)):
             for j in range(i + 1, len(ids)):

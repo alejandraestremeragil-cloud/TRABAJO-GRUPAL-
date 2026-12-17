@@ -1,23 +1,18 @@
-# planificador.py
 import json
-
 
 def cargar_datos(ruta="datos/ejemplo.json"):
     with open(ruta, encoding="utf-8") as f:
         return json.load(f)
 
-
 def equipo_libre(datos, equipo, franja):
     """True si el equipo puede jugar en esa franja."""
     return franja not in datos.get("equipo_no_disponible", {}).get(equipo, [])
-
 
 def pista_libre(datos, pista, franja):
     """True si la pista no está bloqueada en esa franja."""
     return franja not in datos.get("pista_bloqueada", {}).get(pista, [])
 
-
-# ---------------------------------------------------------------- VORAZ
+# VORAZ
 
 def voraz(partidos, grafo, datos, orden=None):
     """Asigna a cada partido una (franja, pista) con criterio voraz.
@@ -34,7 +29,7 @@ def voraz(partidos, grafo, datos, orden=None):
     """
     num_franjas = len(datos["franjas"])
     asignacion = {}
-    ocupadas = set()          # pares (franja, pista) ya usados
+    ocupadas = set()
     sin_colocar = []
 
     if orden is None:
@@ -46,13 +41,10 @@ def voraz(partidos, grafo, datos, orden=None):
         colocado = False
 
         for franja in range(num_franjas):
-            # Equipos disponibles
             if not (equipo_libre(datos, a, franja) and equipo_libre(datos, b, franja)):
                 continue
-            # Ningún vecino del grafo en esta franja
             if any(asignacion.get(v, (None, None))[0] == franja for v in grafo[pid]):
                 continue
-            # Una pista libre y no bloqueada
             for pista in datos["pistas"]:
                 if pista_libre(datos, pista, franja) and (franja, pista) not in ocupadas:
                     asignacion[pid] = (franja, pista)
@@ -72,19 +64,18 @@ def orden_por_grado(grafo):
     """Partidos de más a menos conflictos (heurística clásica de coloreo)."""
     return sorted(grafo, key=lambda v: len(grafo[v]), reverse=True)
 
-
-# --------------------------------------------------------- BACKTRACKING
+# BACKTRACKING
 
 def franjas_posibles(pid, partidos, grafo, datos, franja_de, usadas, capacidad):
     """Franjas donde se puede poner el partido ahora mismo."""
     a, b = partidos[pid]["equipos"]
     posibles = []
     for f in range(len(datos["franjas"])):
-        if usadas[f] >= capacidad[f]:          # no quedan pistas libres
+        if usadas[f] >= capacidad[f]:      
             continue
         if not (equipo_libre(datos, a, f) and equipo_libre(datos, b, f)):
             continue
-        if any(franja_de.get(v) == f for v in grafo[pid]):   # conflicto
+        if any(franja_de.get(v) == f for v in grafo[pid]):  
             continue
         posibles.append(f)
     return posibles
@@ -132,7 +123,7 @@ def backtracking(partidos, grafo, datos, mrv=True, limite_nodos=2_000_000, traza
             traza.append(("sin_opciones", len(franja_de) + 1, pid, None))
 
         for f in candidatas:
-            franja_de[pid] = f          # probar
+            franja_de[pid] = f        
             usadas[f] += 1
             if traza is not None:
                 traza.append(("poner", len(franja_de), pid, f))
@@ -140,7 +131,7 @@ def backtracking(partidos, grafo, datos, mrv=True, limite_nodos=2_000_000, traza
                 return True
             if traza is not None:
                 traza.append(("retroceder", len(franja_de), pid, f))
-            del franja_de[pid]          # retroceder (backtrack)
+            del franja_de[pid]     
             usadas[f] -= 1
         return False
 

@@ -1,8 +1,3 @@
-# visual.py
-# Gráficos con colores (matplotlib). Todos son imágenes estáticas.
-#
-# python main.py            -> abre una ventana por fase (ciérrala para pasar a la siguiente)
-# python main.py --guardar  -> no abre ventanas: guarda PNG en la carpeta graficos/
 import math
 import os
 import sys
@@ -25,8 +20,7 @@ INF_VISUAL = 5000       # a partir de aquí una casilla del húngaro se dibuja c
 AZUL, VERDE, ROJO, NARANJA = "#9ECAE9", "#7FD18B", "#F08080", "#F5A94A"
 GRIS, GRIS_OSC = "#F1F1F1", "#BDBDBD"
 
-
-# ----------------------------------------------------------- UTILIDADES
+# UTILIDADES
 
 def sigla(equipo):
     """Tres letras sin tildes: España -> ESP."""
@@ -57,7 +51,7 @@ def _colores_arbitros(datos):
     return {n: paleta[i % len(paleta)] for i, n in enumerate(datos["arbitros"])}
 
 
-# ---------------------------------------------------------------- TABLERO
+# TABLERO
 
 def tablero(ax, datos, asignacion, partidos, titulo="", arbitro_de=None,
             colores=None, marcados=(), color_fijo=AZUL):
@@ -101,7 +95,7 @@ def tablero(ax, datos, asignacion, partidos, titulo="", arbitro_de=None,
                 ax.add_patch(Rectangle(**caja, facecolor=GRIS, edgecolor="#D0D0D0", lw=1))
 
 
-# --------------------------------------------------------------- FASE 0
+# FASE 0
 
 def fig_problema(partidos, grafo, datos):
     """Matriz de conflictos y el mismo grafo dibujado en círculo."""
@@ -150,7 +144,7 @@ def fig_problema(partidos, grafo, datos):
     mostrar(fig, "fase0_problema")
 
 
-# --------------------------------------------------------------- FASE 1
+# FASE 1
 
 def fig_voraz(asig_voraz, sin_colocar, partidos, datos):
     """Calendario que deja el voraz, con el partido que no cabe en rojo."""
@@ -171,7 +165,7 @@ def fig_voraz(asig_voraz, sin_colocar, partidos, datos):
     mostrar(fig, "fase1_voraz")
 
 
-# --------------------------------------------------------------- FASE 2
+# FASE 2
 
 def _grafico_busqueda(ax, traza, titulo, max_nivel):
     """Un paso por flecha: baja (verde), sube al retroceder (naranja), ✗ = callejón."""
@@ -233,7 +227,7 @@ def fig_backtracking(traza_fija, traza_mrv, nodos_mrv):
     mostrar(fig, "fase2_backtracking")
 
 
-# --------------------------------------------------------------- FASE 3
+# FASE 3
 
 def _dibujar_matriz(ax, matriz, filas, columnas, marcas, color_marca, titulo):
     arr = np.array(matriz, dtype=float)
@@ -286,7 +280,7 @@ def fig_hungaro(costes, etiquetas, nombres, marcas_v, pasos, marcas_h,
     mostrar(fig, "fase3_hungaro")
 
 
-# ------------------------------------------------------------ FASES 4 y 5
+# FASES 4 y 5
 
 def _leyenda_arbitros(fig, colores):
     handles = [Rectangle((0, 0), 1, 1, facecolor=c, edgecolor="#666666") for c in colores.values()]
@@ -316,7 +310,7 @@ def fig_antes_despues(asig_a, arb_a, datos_a, asig_d, arb_d, datos_d, partidos,
     mostrar(fig, "fase5_antes_despues")
 
 
-# --------------------------------------------------------------- FASE 6
+# FASE 6
 
 def fig_eficiencia(resultados):
     """Tres gráficas con las mediciones de medidas.py."""
